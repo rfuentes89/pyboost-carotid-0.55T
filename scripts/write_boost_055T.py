@@ -1,5 +1,5 @@
 #!/usr/bin/env python
-"""Build the 0.55T BOOST carotid sequence, run safety/timing checks, write .seq.
+"""Build the 0.55T BOOST carotid sequence, run timing checks, report B1+rms, write .seq.
 
 Usage
 -----
@@ -14,12 +14,11 @@ import argparse
 import os
 import sys
 
-import numpy as np
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 import pypulseq as pp
 from pyboost import build_boost_sequence, BoostParams, scanner_055T
+from pyboost.safety import b1_report
 
 
 def main() -> int:
@@ -49,15 +48,11 @@ def main() -> int:
     print("\n[report]")
     print(seq.test_report())
 
-    # 3. SAR (best effort; at 0.55T there is large headroom) -----------------
-    try:
-        from pypulseq.SAR.SAR_calc import calc_SAR
-        sar = calc_SAR(seq)
-        peak = float(np.max(sar)) if np.ndim(sar) else float(sar)
-        print(f"[SAR]     peak whole-body estimate: {peak:.3f} W/kg "
-              f"(0.55T runs far below the 4 W/kg limit)")
-    except Exception as exc:  # pragma: no cover - depends on optional data
-        print(f"[SAR]     skipped ({exc})")
+    # 3. B1 (no es SAR) ----------------------------------------------------
+    b1 = b1_report(seq)
+    print(f"[B1]      B1+rms {b1['b1rms']:.3f} uT (peor 10 s {b1['b1rms_window']:.3f} uT), "
+          f"B1 max {b1['b1_peak']:.2f} uT")
+    print("[SAR]     NO COMPROBADO: usar la supervision del escaner")
 
     # 4. Write ---------------------------------------------------------------
     dur, n_blocks, _ = seq.duration()

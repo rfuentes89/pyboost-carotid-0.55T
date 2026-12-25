@@ -3,7 +3,7 @@
 
 Parameters come from the differentiable / discrete optimizations (see
 README_pypulseq.md): imaging flip ~110 deg, T2-prep TE ~79 ms (CNR-efficiency
-operating point), centric ordering, FatSat on. Runs timing/SAR checks then writes
+operating point), centric ordering, FatSat on. Runs timing checks, reports B1+rms, then writes
 a scanner-executable `.seq`.
 
 Usage
@@ -17,11 +17,10 @@ import argparse
 import os
 import sys
 
-import numpy as np
-
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from pyboost import build_mra_sequence, BoostParams, scanner_055T
+from pyboost.safety import b1_report
 
 
 def main() -> int:
@@ -49,14 +48,10 @@ def main() -> int:
     print("\n[report]")
     print(seq.test_report())
 
-    try:
-        from pypulseq.SAR.SAR_calc import calc_SAR
-        sar = calc_SAR(seq)
-        peak = float(np.max(sar)) if np.ndim(sar) else float(sar)
-        print(f"[SAR]     peak whole-body estimate: {peak:.3f} W/kg "
-              f"(0.55T runs far below the 4 W/kg limit)")
-    except Exception as exc:  # pragma: no cover - depends on optional data
-        print(f"[SAR]     skipped ({exc})")
+    b1 = b1_report(seq)
+    print(f"[B1]      B1+rms {b1['b1rms']:.3f} uT (peor 10 s {b1['b1rms_window']:.3f} uT), "
+          f"B1 max {b1['b1_peak']:.2f} uT")
+    print("[SAR]     NO COMPROBADO: usar la supervision del escaner")
 
     dur, n_blocks, _ = seq.duration()
     print(f"\n[write]   {n_blocks} blocks, {dur:.2f} s total "
