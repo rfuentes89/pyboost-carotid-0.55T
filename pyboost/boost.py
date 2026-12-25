@@ -22,7 +22,7 @@ from typing import List
 import pypulseq as pp
 
 from .params import BoostParams
-from .prep import fat_sat, t2_prep, inversion
+from .prep import fat_sat, t2_prep, inversion, inversion_spoiler
 from .readout import bssfp_readout
 
 Block = List
@@ -52,9 +52,10 @@ def _contrast_blocks(system: pp.Opts, p: BoostParams, contrast: int,
     """Prep + readout for one contrast within a heartbeat."""
     if contrast == 0:  # bright-blood: T2-prep + inversion
         preps = t2_prep(system, te=p.t2prep_duration, trf=p.trf)
-        # TI measured from the inversion to the start of imaging, mirroring
-        # RR_sim.jl:170: IR_inversion_time - inav_lines*TR - Trf - TE.
-        ti_delay = p.ir_inversion_time - p.inav_lines * p.tr - p.trf - p.te
+        # As in RR_sim.jl (IR and BOOST): the TI budget also includes the
+        # spoiler that follows the inversion pulse.
+        ti_delay = (p.ir_inversion_time - p.inav_lines * p.tr - p.trf - p.te
+                    - pp.calc_duration(inversion_spoiler(system)))
         preps += inversion(system, post_delay=ti_delay, kind=p.inversion_kind)
     else:              # reference: fat saturation only
         preps = fat_sat(system, flip_angle_deg=p.fatsat_flip_angle,

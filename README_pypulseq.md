@@ -42,7 +42,7 @@ scripts/
   optimize_flip_coupled.py  MRA: flip optimization, iNAV ramp fixed vs coupled
   optimize_efficiency.py    MRA: CNR-efficiency objective (shorter TE)
   image_mra_optimized.py    MRA: image at sub-optimal vs optimized flip
-tests/          pytest unit + integration tests (35)
+tests/          pytest unit + integration tests (36)
 ```
 
 ## Setup
@@ -111,8 +111,8 @@ python -m pytest tests/ -q
 * **Field strength** enters through `Opts(B0=0.55)` and the fat offset
   `Δf = -3.4 ppm · B0 · γ ≈ -80 Hz` (vs ≈ -220 Hz at 1.5T). The narrow low-field
   fat–water gap is why the FatSat pulse is long (~27 ms) and its bandwidth
-  tight; validation confirms it still suppresses fat ~5× in the reference
-  contrast.
+  tight. The ~5× fat suppression seen in MRzero is not reliable (see
+  [MRzero and FatSat](#mrzero-and-fatsat)).
 * **Hardware limits** default to a Siemens MAGNETOM Free.Max profile
   (~26 mT/m, ~45 T/m/s). Koma's decorative `Smax=25e-3` will *not* close the
   TR=7 ms / TE=3.51 ms bSSFP timing (the slice-select ramp alone eats ~0.75 ms).
@@ -141,7 +141,8 @@ subtraction, and saves a 4-panel figure. Two findings worth keeping in mind:
   it onto the bSSFP frequency-response profile (80 Hz × 7 ms ≈ 200°/TR) and
   corrupts its readout signal, masking the FatSat effect in this single-peak
   model. The default keeps fat on-resonance (`apply_fat_offset=False`), which
-  reproduces the validated ~3–6× FatSat suppression. A chemical-shift-consistent
+  gives ~3–6× FatSat suppression in MRzero, which is an artifact (see
+  [MRzero and FatSat](#mrzero-and-fatsat)). A chemical-shift-consistent
   multi-peak fat model is a deferred refinement.
 
 ## Inversion pulse & TI optimization (`optimize_ti.py`)
@@ -285,7 +286,8 @@ The **FatSat flip** is also continuous, so it is optimized differentiably
 (`locate_fatsat` finds it as the only pulse with a nonzero RF frequency offset).
 Two findings, both physically meaningful at 0.55T:
 
-* **The FatSat is poorly selective here.** With the pulse bandwidth (~80 Hz)
+* **The FatSat looks poorly selective in MRzero** (a simulator artifact, see
+  [MRzero and FatSat](#mrzero-and-fatsat)). With the pulse bandwidth (~80 Hz)
   comparable to the fat–water gap (~80 Hz), the FatSat perturbs on-resonance
   blood almost as much as fat — their signal-vs-flip curves track together. By a
   single-voxel blood-to-fat *contrast* metric FatSat gives no net gain (its real
@@ -300,6 +302,18 @@ Two findings, both physically meaningful at 0.55T:
 dead time) and `im_segments` (nearly flat central-line contrast — centric
 ordering preserves it — so the choice is really the scan-time vs readout-window
 tradeoff: fewer segments = more heartbeats but a shorter window).
+
+## MRzero and FatSat
+
+MRzero does not reproduce the frequency selectivity of the FatSat pulse: it also
+inverts on-resonance water. In a single-voxel check (FatSat + 90 deg readout,
+signed Mz relative to no FatSat) water gave +0.99 in KomaMRI (Bloch) and -0.97
+in MRzero. With the same BOOST `.seq`, blood and wall signals were 15-47 % lower
+in MRzero; removing FatSat in MRzero brought them within 7 % of KomaMRI.
+
+Treat every MRzero result from a sequence with FatSat (contrast tables, fat
+suppression, FatSat and flip optimizations, MRA) as unverified until repeated in
+KomaMRI. Only BOOST was compared.
 
 ## Scope & caveats
 

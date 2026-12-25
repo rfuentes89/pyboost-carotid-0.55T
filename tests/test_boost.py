@@ -55,3 +55,21 @@ def test_kspace_lines_acquired(small):
 def test_rr_too_short_raises():
     with pytest.raises(ValueError):
         build_boost_sequence(BoostParams(rr=0.2, nx=16, ny=8, im_segments=8))
+
+
+def test_inversion_delay_includes_spoiler(small):
+    """Inversion-to-readout gap matches RR_sim.jl: TI - iNAV - TRF - TE."""
+    seq = build_boost_sequence(small, scanner_055T(), add_trigger=False)
+    after, gap = False, 0.0
+    for i in sorted(seq.block_events):
+        rf = getattr(seq.get_block(i), "rf", None)
+        if after:
+            if rf is not None:
+                break
+            gap += seq.block_durations[i]
+        elif rf is not None and getattr(rf, "use", None) == "inversion":
+            after = True
+    expected = (small.ir_inversion_time - small.inav_lines * small.tr
+                - small.trf - small.te)
+    assert after
+    assert gap == pytest.approx(expected, abs=2e-5)

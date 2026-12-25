@@ -88,6 +88,11 @@ def t2_prep(system: pp.Opts, te: float = 50e-3, trf: float = 500e-6) -> Blocks:
     ]
 
 
+def inversion_spoiler(system: pp.Opts) -> object:
+    """Spoiler played right after the inversion pulse."""
+    return _spoiler(system, 8.0, flat_time=6000e-6, rise_time=600e-6)
+
+
 def inversion(system: pp.Opts, post_delay: float, kind: str = "block",
               block_duration: float = 1e-3, beta: float = 670.0, mu: float = 5.0,
               duration: float = 10.24e-3) -> Blocks:
@@ -123,5 +128,4 @@ def inversion(system: pp.Opts, post_delay: float, kind: str = "block",
                                      system=system, use="inversion")
     else:
         raise ValueError(f"unknown inversion kind {kind!r} (block|adiabatic)")
-    sp = _spoiler(system, 8.0, flat_time=6000e-6, rise_time=600e-6)
-    return [[rf], [sp], [pp.make_delay(post_delay)]]
+    return [[rf], [inversion_spoiler(system)], [pp.make_delay(post_delay)]]

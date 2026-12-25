@@ -18,6 +18,9 @@ The Julia scripts establish the physics and contrast; `pyboost` adds the spatial
 encoding a scanner needs and the optimization tooling. **See
 [`README_pypulseq.md`](README_pypulseq.md) for the full Python documentation.**
 
+> **Caution:** MRzero does not model FatSat selectivity; its results for sequences
+> with FatSat are unverified. See [README_pypulseq.md](README_pypulseq.md#mrzero-and-fatsat).
+
 ## What it does
 
 - **Executable BOOST sequence** — balanced segmented bSSFP readout, iNAV ramp,
@@ -38,7 +41,7 @@ python3.11 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python scripts/write_boost_055T.py --out boost_055T.seq   # build + check + export
 python scripts/image_mra_phantom.py --out mra_carotid.png # bright-blood MRA image
-python -m pytest tests/ -q                                # 35 tests
+python -m pytest tests/ -q                                # 36 tests
 ```
 
 Full command list and the physics/optimization write-up: **[`README_pypulseq.md`](README_pypulseq.md)**.
