@@ -22,7 +22,8 @@ encoding a scanner needs and the optimization tooling. **See
 
 - **Executable BOOST sequence** — balanced segmented bSSFP readout, iNAV ramp,
   T2-prep + adiabatic/block inversion + fat-sat, ECG-gated dual contrast; exports
-  a `.seq` that passes PyPulseq timing/SAR checks (TE 3.51 ms, TR 7 ms).
+  a `.seq` that passes the PyPulseq timing check (TE 3.51 ms, TR 7 ms). SAR is
+  **not** checked: the scripts report B1+rms and peak B1 only.
 - **2D carotid phantom** — concentric lumen + wall + muscle + fat with 0.55T
   relaxation values, fed to MRzero.
 - **Bright-blood MRA** — T2-prep + fat-sat + bSSFP; lumen bright, background
@@ -37,7 +38,7 @@ python3.11 -m venv .venv && . .venv/bin/activate
 pip install -r requirements.txt
 python scripts/write_boost_055T.py --out boost_055T.seq   # build + check + export
 python scripts/image_mra_phantom.py --out mra_carotid.png # bright-blood MRA image
-python -m pytest tests/ -q                                # 26 tests
+python -m pytest tests/ -q                                # 35 tests
 ```
 
 Full command list and the physics/optimization write-up: **[`README_pypulseq.md`](README_pypulseq.md)**.

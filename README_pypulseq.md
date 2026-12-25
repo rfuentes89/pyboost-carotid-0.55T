@@ -31,7 +31,7 @@ pyboost/
   phantom.py    concentric 2D carotid phantom (lumen+wall+muscle+fat) -> MRzero
   diffopt.py    differentiate through MRzero w.r.t. flip / T2-prep TE
 scripts/
-  write_boost_055T.py       build -> check_timing/test_report/SAR -> write .seq
+  write_boost_055T.py       build -> check_timing/test_report/B1+rms -> write .seq
   validate_with_mrzero.py   import .seq -> simulate 0.55T tissues -> compare contrast
   image_carotid_phantom.py  black-blood: simulate phantom -> reconstruct contrasts + BB
   optimize_ti.py            black-blood: TI sweep for the blood-null operating point
@@ -42,7 +42,7 @@ scripts/
   optimize_flip_coupled.py  MRA: flip optimization, iNAV ramp fixed vs coupled
   optimize_efficiency.py    MRA: CNR-efficiency objective (shorter TE)
   image_mra_optimized.py    MRA: image at sub-optimal vs optimized flip
-tests/          pytest unit + integration tests (26)
+tests/          pytest unit + integration tests (35)
 ```
 
 ## Setup
@@ -56,7 +56,7 @@ pip install -r requirements.txt          # pypulseq is required; MRzeroCore is o
 ## Use
 
 ```bash
-# Build the executable sequence and run the safety/timing checks:
+# Build the executable sequence, check timing and report B1+rms (SAR not checked):
 python scripts/write_boost_055T.py --out boost_055T.seq
 
 # Cross-validate the .seq contrast against the Koma reference (needs MRzeroCore):
@@ -118,7 +118,7 @@ python -m pytest tests/ -q
   TR=7 ms / TE=3.51 ms bSSFP timing (the slice-select ramp alone eats ~0.75 ms).
   Set `scanner_055T(max_grad=…, max_slew=…)` for your scanner.
 * **Adiabatic HS inversion** (β=670, μ=5, 10.24 ms, BW≈1066 Hz) is B1-insensitive
-  and affordable here — SAR sits far below the IEC limit at 0.55T.
+  and expected to be affordable at 0.55T (SAR has not been computed, see below).
 * **bSSFP** is favourable at low field: reduced off-resonance means fewer/wider
   banding artifacts for a given TR.
 
@@ -153,7 +153,7 @@ simulation. The KomaMRI reference (full Bloch) does invert correctly. The
 inversion is therefore selectable (`BoostParams.inversion_kind`):
 
 * `"block"` (default) — a hard 180° pulse, which MRzero simulates correctly and
-  which is perfectly usable at 0.55T (good B1 homogeneity, low SAR);
+  which is perfectly usable at 0.55T (good B1 homogeneity, lower SAR than at higher field);
 * `"adiabatic"` — the B1-robust HS pulse for the exported `.seq` / KomaMRI, but
   **not** for MRzero validation.
 
@@ -303,6 +303,9 @@ tradeoff: fewer segments = more heartbeats but a shorter window).
 
 ## Scope & caveats
 
+* **SAR is not checked.** `calc_SAR` in pypulseq 1.4.2 fails on these sequences.
+  `pyboost.safety.b1_report` gives B1+rms and peak B1, which are not SAR in
+  W/kg. Confirm how your scanner supervises SAR before running on hardware.
 * **No true blood flow.** Neither Koma nor MRzero models spin inflow/outflow, the
   physical basis of black-blood contrast. The prep pulses reproduce the
   *magnetization* behaviour (validated), which is what you optimize; genuine
